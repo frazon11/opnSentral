@@ -6,6 +6,14 @@ Historical releases remain summarized here and in published GitHub releases. The
 
 ## Unreleased
 
+## 0.6.21.119
+
+- Added an explicit audit of the requested GeoIP traffic rules: LAN net to GeoIP_block (block), WAN GeoIP_block to Any (block), WAN GeoIP_allow to Any (pass), and WAN GeoIP_TempAllow to Any (pass).
+- Checks interfaces, directions, alias references, action and enabled state; shows configured/disabled/missing/unknown against each expected rule.
+- Does not automatically create or change firewall rules. WAN allow-before-block precedence and effective firewall enforcement are not asserted as verified.
+- Passed PHP/JS and authenticated disposable Docker/mock OPNsense regression tests.
+
+
 ## 0.6.21.118
 
 - Restrict Firewall → GeoIP Settings policy inventory to exactly `GeoIP_allow`, `GeoIP_block`, and `GeoIP_TempAllow`, with clear missing-alias indications.
