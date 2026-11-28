@@ -46,6 +46,10 @@ class MockOPNsense(BaseHTTPRequestHandler):
                 "interface":"wan","direction":"in","source_net":"GeoIP_block","destination_net":"any"},
                 {"description":"GeoIP exception","type":"pass","enabled":"1",
                  "interface":"wan","direction":"in","source_net":"GeoIP_allow","destination_net":"any"},
+                {"description":"TempAllow exception","type":"pass","enabled":"1",
+                 "interface":"wan","direction":"in","source_net":"GeoIP_TempAllow","destination_net":"any"},
+                {"description":"Outbound GeoIP blocked","type":"block","enabled":"1",
+                 "interface":"lan","direction":"in","source_net":"lan net","destination_net":"GeoIP_block"},
                 {"description":"No alias ref","type":"pass","source_net":"anything","destination_net":"any"},
             ]})
         if path=="/api/core/backup/download/this":
@@ -82,7 +86,12 @@ assert "DE" not in aliases["GeoIP_block"]["content"]
 assert aliases["GeoIP_allow"]["content"]=="192.0.2.10"
 assert aliases["GeoIP_TempAllow"]["exists"] is False
 assert set(aliases)=={"GeoIP_allow","GeoIP_block","GeoIP_TempAllow"}
-assert len(result["rules"])==2,result["rules"]
+assert len(result["rules"])==4,result["rules"]
+checks={x["key"]:x for x in result["expected_rules"]}
+assert set(checks)=={"lan_block","wan_block","wan_allow","wan_tempallow"}
+assert all(x["status"]=="configured" for x in checks.values()),checks
+assert checks["wan_allow"]["precedence"]=="not verified"
+assert checks["wan_block"]["precedence"]=="not verified"
 assert any(r["action"]=="block" and "GeoIP_block" in r["matched_source"] for r in result["rules"])
 assert any(r["action"]=="pass" and "GeoIP_allow" in r["matched_source"] for r in result["rules"])
 assert not result["warnings"],result["warnings"]

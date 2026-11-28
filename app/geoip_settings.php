@@ -109,6 +109,13 @@ require __DIR__ . '/inc/header.php';
       <thead><tr><th>Alias</th><th>Type</th><th>Enabled</th><th>Configured content / countries</th><th>Edit</th></tr></thead>
       <tbody id="geoip-policy-aliases"></tbody>
     </table></div>
+    <h3>Requested GeoIP rule policy</h3>
+    <p class="muted">Checks the configured LAN/WAN rules against the four requested traffic paths. 
+       This does not establish the effective evaluation order or prove that packets are filtered as intended.</p>
+    <div class="table-scroll"><table class="management-table">
+      <thead><tr><th>Expected path</th><th>Action</th><th>Alias</th><th>Configured rule</th><th>WAN precedence</th></tr></thead>
+      <tbody id="geoip-policy-expected-rules"></tbody>
+    </table></div>
     <h3>Firewall rules referencing these aliases</h3>
     <div class="table-scroll"><table class="management-table">
       <thead><tr><th>Source</th><th>Rule / description</th><th>Action</th><th>Enabled</th><th>Interface / direction</th><th>Order / protocol</th><th>Source → Destination</th><th>Matched aliases</th></tr></thead>
@@ -163,6 +170,7 @@ require __DIR__ . '/inc/header.php';
   const policyDetail=document.getElementById('geoip-policy-detail');
   const policyAliases=document.getElementById('geoip-policy-aliases');
   const policyRules=document.getElementById('geoip-policy-rules');
+  const expectedRules=document.getElementById('geoip-policy-expected-rules');
   async function refreshPolicy(){
     const firewallId=Number(policySelect.value);
     if(!firewallId)return;
@@ -178,6 +186,13 @@ require __DIR__ . '/inc/header.php';
       const aliases=Array.isArray(data.aliases)?data.aliases:[];
       const rules=Array.isArray(data.rules)?data.rules:[];
       const warnings=Array.isArray(data.warnings)?data.warnings:[];
+      const checks=Array.isArray(data.expected_rules)?data.expected_rules:[];
+      expectedRules.innerHTML=checks.length?checks.map(x=>
+        '<tr><td><strong>'+esc(x.label)+'</strong></td>'+
+        '<td>'+esc(x.action)+'</td><td>'+esc(x.alias)+'</td>'+
+        '<td>'+esc(x.status)+' ('+esc(x.enabled_matches)+' enabled / '+esc(x.matches)+' found)</td>'+
+        '<td>'+esc(x.precedence||'—')+'</td></tr>'
+      ).join(''):'<tr><td colspan="5">Rule validation unavailable.</td></tr>';
       policyAliases.innerHTML=aliases.length?aliases.map(a=>{
         const href='/alias_edit.php?'+new URLSearchParams({source_firewall_id:String(firewallId),name:String(a.name)});
         const content=String(a.content||'');
