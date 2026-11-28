@@ -139,6 +139,71 @@ function geoip_inspect_rules_legacy(array $firewall, array $names): array
     return $items;
 }
 
+
+/**
+ * Compare discovered rules to the four explicitly requested traffic paths.
+ * A match proves only that a rule is configured, not its effective placement
+ * in the active pf ruleset or whether traffic is actually allowed.
+ */
+function geoip_policy_expected_rules(array $rules, bool $complete): array
+{
+    $expected = [
+        ['key'=>'lan_block','label'=>'LAN → WAN: GeoIP_block','interface'=>'lan',
+         'action'=>'block','alias'=>'GeoIP_block','side'=>'destination'],
+        ['key'=>'wan_allow','label'=>'WAN: GeoIP_allow → Any','interface'=>'wan',
+         'action'=>'pass','alias'=>'GeoIP_allow','side'=>'source'],
+        ['key'=>'wan_tempallow','label'=>'WAN: GeoIP_TempAllow → Any','interface'=>'wan',
+         'action'=>'pass','alias'=>'GeoIP_TempAllow','side'=>'source'],
+        ['key'=>'wan_block','label'=>'WAN: GeoIP_block → Any','interface'=>'wan',
+         'action'=>'block','alias'=>'GeoIP_block','side'=>'source'],
+    ];
+    $status = [];
+    foreach ($expected as $definition) {
+        $found = [];
+        foreach ($rules as $rule) {
+            $interfaces = preg_split('/[\s,;]+/',strtolower(trim((string)($rule['interface']??'')))) ?: [];
+            if (!in_array($definition['interface'],$interfaces,true)) continue;
+            $action = strtolower(trim((string)($rule['action']??'')));
+            if ($action === 'deny') $action = 'block';
+            if ($action === 'allow') $action = 'pass';
+            if ($action !== $definition['action']) continue;
+            if (strtolower(trim((string)($rule['direction']??'in'))) !== 'in') continue;
+            if ((string)($rule['source_not']??'0') === '1' ||
+                (string)($rule['destination_not']??'0') === '1') continue;
+            $aliases=$definition['side']==='source'
+                ? ($rule['matched_source']??[]) : ($rule['matched_destination']??[]);
+            if (!in_array(strtolower($definition['alias']),array_map('strtolower',$aliases),true)) continue;
+
+            // WAN rules must target Any. For LAN, source must be LAN net.
+            if ($definition['interface']==='wan') {
+                if (!in_array(strtolower(trim((string)($rule['destination']??''))),['any','*',''],true)) continue;
+            } else {
+                $source=strtolower(trim((string)($rule['source']??'')));
+                if (!in_array($source,['lan net','lan_net','lan net ','lan'],true)) continue;
+            }
+            $found[]=$rule;
+        }
+        $enabled=array_values(array_filter($found,
+            static fn(array $rule): bool => (string)($rule['enabled']??'')==='1'));
+        $definition['status']=$enabled!==[] ? 'configured'
+            : ($found!==[] ? 'disabled' : ($complete ? 'missing' : 'unknown'));
+        $definition['matches']=count($found);
+        $definition['enabled_matches']=count($enabled);
+        $definition['sequences']=array_values(array_filter(array_map(
+            static fn(array $r): string => trim((string)($r['sequence']??'')),$enabled),
+            static fn(string $s): bool => $s!==''));
+        $status[$definition['key']]=$definition;
+    }
+
+    // Rule sequence numbers are meaningful only within the same sortable
+    // source and evaluation scope. Never assert that a lower number alone
+    // proves an effective allow-before-block precedence.
+    $status['wan_allow']['precedence']='not verified';
+    $status['wan_tempallow']['precedence']='not verified';
+    $status['wan_block']['precedence']='not verified';
+    return array_values($status);
+}
+
 try {
     $id=filter_input(INPUT_GET,'firewall_id',FILTER_VALIDATE_INT);
     if (!$id || $id<=0) throw new RuntimeException('Select an OPNsense firewall.');
@@ -201,8 +266,10 @@ try {
             }
         }
     }
+    $complete=$warnings===[]; 
+    $expectedRules=geoip_policy_expected_rules($rules,$complete);
     echo json_encode(['ok'=>true,'firewall'=>$firewall['name'],'aliases'=>$aliases,
-        'rules'=>$rules,'warnings'=>$warnings,
+        'rules'=>$rules,'expected_rules'=>$expectedRules,'warnings'=>$warnings,
         'note'=>'Configured aliases and rule references only. This is not verification of active packet filtering.'],
         JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
 } catch (Throwable $e) {
