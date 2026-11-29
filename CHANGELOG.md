@@ -6,6 +6,14 @@ Historical releases remain summarized here and in published GitHub releases. The
 
 ## Unreleased
 
+## 0.6.21.120
+
+- Added **Create new alias** for missing `GeoIP_allow`, `GeoIP_block`, and `GeoIP_TempAllow` directly from Firewall → GeoIP Settings.
+- Opens the existing genuine create-only alias form with the exact alias name, GeoIP type, and target OPNsense preselected; country codes are entered by the administrator.
+- Reuses the established `firewall/alias/add_item` creation operation, backup, reconfigure and post-create verification, without copying from another firewall or overwriting an existing alias.
+- Passed PHP and JS checks and authenticated disposable-container tests of the new creation link and form defaults.
+
+
 ## 0.6.21.119
 
 - Added an explicit audit of the requested GeoIP traffic rules: LAN net to GeoIP_block (block), WAN GeoIP_block to Any (block), WAN GeoIP_allow to Any (pass), and WAN GeoIP_TempAllow to Any (pass).
