@@ -149,6 +149,18 @@ function alias_resolve_port_lines(array $inputLines, array $selectedAliases, arr
     return $resolved;
 }
 
+// Limit deep-link defaults to the three explicitly managed GeoIP aliases.
+// The normal create-only form and OPNsense add_item API remain authoritative.
+$geoipCreateName = '';
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+    $requestedName = trim((string)($_GET['geoip_create'] ?? ''));
+    foreach (['GeoIP_allow','GeoIP_block','GeoIP_TempAllow'] as $allowed) {
+        if (strcasecmp($requestedName, $allowed) === 0) {
+            $geoipCreateName = $allowed;
+            break;
+        }
+    }
+}
 $managedCategoryName = managed_category_name();
 $firewalls = db()->query('SELECT * FROM firewalls ORDER BY name')->fetchAll();
 $portSources = alias_port_sources();
@@ -289,10 +301,17 @@ require __DIR__ . '/inc/header.php';
 </style>
 <div class="page-title"><div><h1><?= h(t('aliases.distribute')) ?></h1><p>Category <?= h($managedCategoryName) ?> protects centrally managed aliases.</p></div><a class="button secondary" href="/alias_overview.php">Overview</a></div>
 <?php if ($error): ?><div class="alert error" id="alias-top-error"><?= h($error) ?></div><?php endif; ?>
+<?php if ($geoipCreateName !== ''): ?>
+<div class="alert" style="margin-bottom:12px">
+  Create a new <?= h($geoipCreateName) ?> alias on the selected OPNsense.
+  Enter the desired country codes (one per line). This uses Create only;
+  an existing alias is never silently overwritten.
+</div>
+<?php endif; ?>
 <div class="alias-grid">
 <section class="card"><h2>Alias</h2><form method="post" class="alias-form" id="alias-distribution-form"><input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
-<label>Name</label><input type="text" name="name" required pattern="[A-Za-z0-9_]+" value="<?= h((string)($_POST['name'] ?? '')) ?>" placeholder="Trusted_Admins">
-<label><?= h(t('aliases.type')) ?></label><select name="type" id="alias-type"><?php foreach (['host'=>'Host(s)','network'=>'Network(s)','port'=>'Port(s)','url'=>'URL','urltable'=>'URL table','geoip'=>'GeoIP','networkgroup'=>'Network group','mac'=>'MAC','asn'=>'ASN'] as $value=>$label): ?><option value="<?= h($value) ?>" <?= (($_POST['type'] ?? 'host') === $value) ? 'selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?></select>
+<label>Name</label><input type="text" name="name" required pattern="[A-Za-z0-9_]+" value="<?= h((string)($_POST['name'] ?? $geoipCreateName)) ?>" placeholder="Trusted_Admins">
+<label><?= h(t('aliases.type')) ?></label><select name="type" id="alias-type"><?php foreach (['host'=>'Host(s)','network'=>'Network(s)','port'=>'Port(s)','url'=>'URL','urltable'=>'URL table','geoip'=>'GeoIP','networkgroup'=>'Network group','mac'=>'MAC','asn'=>'ASN'] as $value=>$label): ?><option value="<?= h($value) ?>" <?= (($_POST['type'] ?? ($geoipCreateName !== '' ? 'geoip' : 'host')) === $value) ? 'selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?></select>
 <label><?= h(t('aliases.content')) ?></label><textarea name="content" id="alias-content" required placeholder="One value per line"><?= h((string)($_POST['content'] ?? '')) ?></textarea>
 <div class="port-alias-picker" id="port-alias-picker">
     <strong>Add values from existing Port aliases</strong>

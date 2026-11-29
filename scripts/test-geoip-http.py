@@ -75,6 +75,13 @@ with client.open(Request(APP_URL+"/login.php",data=body),timeout=30) as r:
 page,_=get("/geoip_settings.php")
 assert b'geoip-policy-firewall' in page, "Policy selector absent"
 assert b'geoip-policy-rules' in page, "Rules table absent"
+assert b'Create new alias' in page, "GeoIP alias creation action missing from page JavaScript"
+create_form,_=get("/aliases.php?geoip_create=GeoIP_TempAllow&firewall_id=1&scope=one")
+assert b'value="GeoIP_TempAllow"' in create_form, "Alias creation did not prefill exact name"
+assert b'<option value="geoip" selected' in create_form, "GeoIP type not selected"
+assert b'<option value="create" selected' in create_form, "Create-only mode not selected"
+assert b'<option value="1" selected' in create_form, "Target OPNsense not selected"
+assert b'Create a new GeoIP_TempAllow alias' in create_form, "Create guidance missing"
 data,_=get("/geoip_policy_data.php?firewall_id=1")
 result=json.loads(data)
 assert result["ok"],result

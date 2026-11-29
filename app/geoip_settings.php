@@ -196,7 +196,12 @@ require __DIR__ . '/inc/header.php';
       policyAliases.innerHTML=aliases.length?aliases.map(a=>{
         const href='/alias_edit.php?'+new URLSearchParams({source_firewall_id:String(firewallId),name:String(a.name)});
         const content=String(a.content||'');
-        if(a.exists===false)return '<tr><td><strong>'+esc(a.name)+'</strong></td><td colspan="3">Missing on selected firewall</td><td>—</td></tr>';
+        if(a.exists===false){
+          const createHref='/aliases.php?'+new URLSearchParams({geoip_create:String(a.name),firewall_id:String(firewallId),scope:'one'});
+          return '<tr><td><strong>'+esc(a.name)+'</strong></td>'+
+            '<td colspan="3">Missing on selected firewall</td>'+
+            '<td><a class="button" href="'+esc(createHref)+'">Create new alias</a></td></tr>';
+        }
         return '<tr><td><strong>'+esc(a.name)+'</strong><br><small>'+esc(a.description)+'</small></td>'+
           '<td>'+esc(a.type)+'</td><td>'+esc(a.enabled)+'</td>'+
           '<td><details><summary>'+esc(content?content.split(/\r?\n/).filter(Boolean).length+' configured items':'No configured items')+
