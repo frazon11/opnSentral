@@ -43,6 +43,7 @@ require __DIR__ . '/inc/header.php';
 .wg-link-line::before{left:0}.wg-link-line::after{right:0}
 .wg-link-actions{display:flex;gap:8px;align-items:center;margin-left:6px}
 .wg-state-action{min-width:92px;text-transform:lowercase}
+.wg-partial-detail{font-size:.82rem;color:var(--muted);max-width:320px;line-height:1.35}
 .wg-details-toggle{min-width:92px}
 .wg-link-details{padding:0 14px 12px}
 @media(max-width:760px){.wg-link-name{min-width:auto}.wg-link-name:first-child{text-align:left}.wg-link-line{width:52px;flex-basis:52px}.wg-link-actions{width:100%;margin-left:0}}
@@ -240,6 +241,16 @@ require __DIR__ . '/inc/header.php';
                 const left = item.left;
                 const right = item.right;
                 const enable = connection.status !== 'enabled';
+                const isPartial = connection.status === 'partial';
+                const leftEnabled = Boolean(left.enabled);
+                const rightEnabled = Boolean(right.enabled);
+                const actionHint = enable ? 'Click to enable' : 'Click to disable';
+                const stateHint = isPartial
+                    ? left.firewall_name + ': ' + (leftEnabled ? 'enabled' : 'disabled') +
+                      ' / ' + right.firewall_name + ': ' + (rightEnabled ? 'enabled' : 'disabled')
+                    : '';
+                const tooltip = actionHint + ' both sides' +
+                    (stateHint ? ' — ' + stateHint : '');
 
                 return `
                     <section class="card wg-link-card">
@@ -252,8 +263,13 @@ require __DIR__ . '/inc/header.php';
                                     type="button"
                                     class="button secondary wg-state-action"
                                     data-connection="${index}"
-                                    title="${enable ? 'Enable both sides' : 'Disable both sides'}"
+                                    title="${escapeHtml(tooltip)}"
+                                    aria-label="${escapeHtml(tooltip)}"
                                 >${escapeHtml(connection.status)}</button>
+                                ${isPartial ? '<span class="wg-partial-detail">' +
+                                    escapeHtml(left.firewall_name) + ': ' + (leftEnabled ? 'enabled' : 'disabled') +
+                                    ' · ' + escapeHtml(right.firewall_name) + ': ' + (rightEnabled ? 'enabled' : 'disabled') +
+                                    '</span>' : ''}
                                 <button
                                     type="button"
                                     class="button secondary wg-details-toggle"
