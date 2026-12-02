@@ -1,0 +1,25 @@
+name: Test Managed WireGuard controls
+
+on:
+  pull_request:
+    paths:
+      - 'app/wireguard_overview.php'
+      - 'scripts/check-wireguard-overview.php'
+      - 'scripts/test-wireguard-tooltip.js'
+      - '.github/workflows/test-wireguard-tooltips.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP source checks
+        run: |
+          php -l app/wireguard_overview.php
+          php scripts/check-wireguard-overview.php
+      - name: Verify WireGuard UI contract and JavaScript behavior
+        run: node scripts/test-wireguard-tooltip.js
