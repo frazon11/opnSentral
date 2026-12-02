@@ -6,6 +6,14 @@ Historical releases remain summarized here and in published GitHub releases. The
 
 ## Unreleased
 
+## 0.6.21.121
+
+- Managed WireGuard overview now explains the status button action on hover: **Click to enable** / **Click to disable**, applying to both managed peers.
+- When a tunnel is partially enabled, the overview displays which firewall's WireGuard peer is enabled or disabled, both inline and in the tooltip.
+- Added accessible button labels and automated PHP/JavaScript rendering regression tests for enabled, disabled and both partial-state combinations.
+- Peer status indicates configured enabled/disabled state, not a confirmed live WireGuard handshake.
+
+
 ## 0.6.21.120
 
 - Added **Create new alias** for missing `GeoIP_allow`, `GeoIP_block`, and `GeoIP_TempAllow` directly from Firewall → GeoIP Settings.
