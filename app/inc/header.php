@@ -142,6 +142,8 @@ function nav_active_query(string $path, string $key, string $value): string {
 
             <section class="menu-section">
                 <span class="menu-level1">Services</span>
+                <span class="menu-level2">Network Time</span>
+                <a class="menu-link<?= nav_active(['/network_time.php']) ?>" href="/network_time.php"><span>General / Service Settings</span></a>
                 <span class="menu-level2">Intrusion Detection</span>
                 <a class="menu-link<?= nav_active_query('/intrusion_detection.php','view','administration') ?>" href="/intrusion_detection.php?view=administration"><span>Administration</span></a>
                 <a class="menu-link<?= nav_active_query('/intrusion_detection.php','view','download') ?>" href="/intrusion_detection.php?view=download"><span>Download</span></a>
