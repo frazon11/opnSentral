@@ -71,9 +71,14 @@ function network_time_parse(string $xmlString): array
         'nopeer' => 'Deny peer association',
         'notrap' => 'Deny control-message traps',
     ];
+    // These five keys are inverted in OPNsense's legacy NTP form:
+    // a checked UI option corresponds to an absent stored flag.
+    $inverted = ['kod','limited','nomodify','nopeer','notrap'];
     $options = [];
     foreach ($flags as $key => $label) {
-        $options[] = ['name'=>$label, 'value'=>network_time_flag($ntpd, $key)];
+        $stored = network_time_flag($ntpd, $key);
+        $options[] = ['name'=>$label,
+            'value'=>in_array($key,$inverted,true) ? !$stored : $stored];
     }
     $interfaces = network_time_list(network_time_text($ntpd, 'interface'), '/\\s*,\\s*/');
     return [
