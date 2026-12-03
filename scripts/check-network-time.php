@@ -40,7 +40,9 @@ $empty=network_time_parse('<opnsense><system/><ntpd/></opnsense>');
 check_ntp(!$empty['ntp_configured'],'NTP without servers must be disabled');
 check_ntp($empty['interfaces']===[],'Default wildcard interface');
 foreach(['<anything/>','<opnsense><system/></opnsense>','not xml'] as $invalid) {
-    try { network_time_parse($invalid); throw new RuntimeException('Invalid config accepted'); }
-    catch (RuntimeException $e) {check_ntp($e->getMessage()!=='Invalid config accepted','Invalid config accepted');}
+    $rejected=false;
+    try { network_time_parse($invalid); }
+    catch (RuntimeException $e) { $rejected=true; }
+    check_ntp($rejected,'Invalid config accepted');
 }
 echo "PASS: NTP general, service settings, inversion, omissions and invalid XML\n";
