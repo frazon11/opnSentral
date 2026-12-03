@@ -1,0 +1,30 @@
+name: Test Network Time inventory
+on:
+  pull_request:
+    paths:
+      - 'app/network_time.php'
+      - 'app/inc/network_time.php'
+      - 'app/inc/header.php'
+      - 'scripts/check-network-time.php'
+      - '.github/workflows/test-network-time.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ntp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build actual opnSentral image
+        run: docker build --tag opnsentral-ntp-ci .
+      - name: Verify PHP syntax and NTP XML parsing
+        run: |
+          docker run --rm --entrypoint sh -v "$PWD:/work:ro" opnsentral-ntp-ci -ec '
+            php -l /work/app/network_time.php
+            php -l /work/app/inc/network_time.php
+            php -l /work/app/inc/header.php
+            php -l /work/scripts/check-network-time.php
+            php /work/scripts/check-network-time.php
+            grep -q "href=\"/network_time.php\"" /work/app/inc/header.php
+            grep -q "Edit in OPNsense" /work/app/network_time.php
+          '
