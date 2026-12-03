@@ -35,11 +35,11 @@ function network_time_parse(string $xmlString): array
     if (!$xml instanceof SimpleXMLElement || strcasecmp($xml->getName(), 'opnsense') !== 0) {
         throw new RuntimeException('Invalid OPNsense configuration XML.');
     }
-    $ntpd = $xml->ntpd;
-    $system = $xml->system;
-    if (!$ntpd instanceof SimpleXMLElement || !$system instanceof SimpleXMLElement) {
+    if (!isset($xml->ntpd) || !isset($xml->system)) {
         throw new RuntimeException('NTP or system configuration is missing.');
     }
+    $ntpd = $xml->ntpd;
+    $system = $xml->system;
     $timeServers = network_time_list(network_time_text($system, 'timeservers'));
     $prefer = network_time_list(network_time_text($ntpd, 'prefer'));
     $iburst = network_time_list(network_time_text($ntpd, 'iburst'));
