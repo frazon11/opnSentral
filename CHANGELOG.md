@@ -6,6 +6,14 @@ Historical releases remain summarized here and in published GitHub releases. The
 
 ## Unreleased
 
+## 0.6.21.122
+
+- Added Services → Network Time → General / Service Settings for each managed OPNsense firewall, displaying saved NTP upstream servers, prefer/pool/iburst/noselect, interfaces, timezone and service flags.
+- Added safe reporting for client mode, orphan/maxclock, logging, statistics and access restrictions; custom options and leap-second file contents stay hidden.
+- Added direct native OPNsense NTP editing link. This page is **read-only**: no direct NTP write API was verified; opnSentral's existing general-settings write endpoint is disabled.
+- Passed PHP XML parsing regression tests and an authenticated Docker-to-mocked-OPNsense end-to-end rendering test.
+
+
 ## 0.6.21.121
 
 - Managed WireGuard overview now explains the status button action on hover: **Click to enable** / **Click to disable**, applying to both managed peers.
