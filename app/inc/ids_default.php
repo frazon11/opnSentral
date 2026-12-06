@@ -216,7 +216,7 @@ function ids_default_status(callable $api,?array $general=null): array
     if (!$cron || !ids_default_check($cron['job'],ids_default_schedule_payload(true))) $complete=false;
     if (($api('ids/service/status')['status'] ?? '')!=='running') $complete=false;
     if ($complete) {
-        $rules=$api('ids/settings/search_installed_rules','POST',['current'=>1,'rowCount'=>1,'searchPhrase'=>'','enabled'=>'1']);
+        $rules=$api('ids/settings/search_installed_rules','POST',['current'=>1,'rowCount'=>1,'searchPhrase'=>'','status'=>'enabled','matched_policy'=>'IDS_Baseline','action'=>'alert']);
         if (empty($rules['rows'])) $complete=false;
     }
     return ['state'=>$complete?'enabled':'partial','detail'=>$complete?'Default settings verified; service running.':'Settings differ from the default, or installation is incomplete.','can_disable'=>true];

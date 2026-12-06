@@ -54,7 +54,10 @@ class IdsDefaultMock {
             $job['command']=$this->options(['ids update'=>'Update and reload intrusion detection rules'],$job['command']);
             return ['job'=>$job];
         }
-        if ($path==='ids/settings/search_installed_rules') return ['rows'=>[['sid'=>'123','enabled'=>'1']],'total'=>1];
+        if ($path==='ids/settings/search_installed_rules') {
+            check_ids_default(($body['status'] ?? '')==='enabled' && ($body['matched_policy'] ?? '')==='IDS_Baseline' && ($body['action'] ?? '')==='alert','Use native Suricata rule cache filters.');
+            return ['rows'=>[['sid'=>'123','enabled'=>'1','action'=>'alert','matched_policy'=>'IDS_Baseline']],'total'=>1];
+        }
         check_ids_default($this->backups>0,'Write must follow backup!');
         $this->writes[]=$path;
         if ($path==='ids/settings/set') {$this->general=array_replace($this->general,$body['ids']['general']);return ['result'=>'saved'];}
