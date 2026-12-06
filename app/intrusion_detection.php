@@ -181,7 +181,7 @@ $title = $allowed[$view];
         renderedColumns=[];
         content.innerHTML=
             '<div class="table-wrap"><table class="management-table"><thead><tr>'+
-            '<th>Firewall</th><th>IDS/IPS</th><th>Mode</th><th>Interfaces</th><th>Promisc</th><th>Detection profile</th><th>Action</th>'+
+            '<th>Firewall</th><th>IDS/IPS</th><th>Mode</th><th>Interfaces</th><th>Promisc</th><th>Detection profile</th><th>Default IDS profile</th><th>Action</th>'+
             '</tr></thead><tbody>'+
             firewalls.map(function(fw){
                 const status=!fw.ok
@@ -193,10 +193,17 @@ $title = $allowed[$view];
                       '<button type="button" class="button secondary ids-edit-action" data-firewall-id="'+esc(fw.id)+'">Edit</button>'+
                       '<button type="button" class="button secondary ids-state-action" data-firewall-id="'+esc(fw.id)+'" data-enable="'+(fw.ids_enabled===true?'0':'1')+'">'+(fw.ids_enabled===true?'Disable':'Enable')+'</button>'+
                       '</div>';
+                const preset=fw.default_profile||{state:'unknown',detail:'Profile status unavailable.'};
+                const presetStatus={enabled:['Enabled','good'],disabled:['Disabled','neutral'],not_configured:['Not configured','neutral'],partial:['Partial / modified','warn'],unknown:['Unknown','neutral']}[preset.state]||['Unknown','neutral'];
+                const presetButton=(enable,label)=>'<button type="button" class="button secondary ids-default-action" data-firewall-id="'+esc(fw.id)+'" data-enable="'+(enable?'1':'0')+'" title="'+esc(enable?'Click to enable the default IDS profile':'Click to disable IDS and its update schedule')+'">'+label+'</button>';
+                const presetControls='<div title="'+esc(preset.detail)+'"><span class="badge '+presetStatus[1]+'">'+presetStatus[0]+'</span></div>'+
+                    (!fw.ok||preset.state==='unknown'||fw.ids_mode==='divert'?'':'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+
+                    (preset.state!=='enabled'?presetButton(true,preset.state==='partial'?'Reapply default':'Enable default'):'')+
+                    (preset.can_disable?presetButton(false,'Disable default'):'')+'</div>');
                 const promisc=fw.ids_promisc===true?'Yes':'No';
                 const profile=String(fw.ids_detection_profile||'').trim()||'Default';
-                return '<tr><td><strong>'+esc(fw.name)+'</strong></td><td>'+status+'</td><td>'+esc(display(fw.ids_mode))+'</td><td>'+esc(display(fw.ids_interfaces))+'</td><td>'+esc(promisc)+'</td><td>'+esc(profile)+'</td><td>'+actionButton+'</td></tr>'+
-                    (!fw.ok?'':'<tr class="ids-edit-row hidden" data-edit-firewall-id="'+esc(fw.id)+'"><td colspan="7">'+
+                return '<tr><td><strong>'+esc(fw.name)+'</strong></td><td>'+status+'</td><td>'+esc(display(fw.ids_mode))+'</td><td>'+esc(display(fw.ids_interfaces))+'</td><td>'+esc(promisc)+'</td><td>'+esc(profile)+'</td><td>'+presetControls+'</td><td>'+actionButton+'</td></tr>'+
+                    (!fw.ok?'':'<tr class="ids-edit-row hidden" data-edit-firewall-id="'+esc(fw.id)+'"><td colspan="8">'+
                     '<div class="card" style="padding:14px;margin:4px 0">'+
                     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px">'+
                     '<label>Mode<select class="ids-edit-mode">'+
@@ -263,6 +270,44 @@ $title = $allowed[$view];
                     errorBox.textContent=error.message;
                     errorBox.classList.remove('hidden');
                     button.disabled=false;
+                    button.textContent=original;
+                }
+            });
+        });
+
+        content.querySelectorAll('.ids-default-action').forEach(function(button){
+            button.addEventListener('click',async function(){
+                const enable=button.dataset.enable==='1';
+                const message=enable
+                    ? 'Enable the default IDS profile on this firewall? This sets LAN-only PCAP (alert only), the agreed ET Open selection, three named policies (IPS policies disabled), and daily updates at 04:15. Existing matching settings will be updated; a backup is created first.'
+                    : 'Disable the default profile on this firewall? IDS/IPS, the three named policies and the linked IDS update schedule will be disabled. Downloaded rules and policy definitions are retained.';
+                if(!confirm(message)) return;
+                const original=button.textContent;
+                const controls=Array.from(content.querySelectorAll('button'));
+                controls.forEach(b=>b.disabled=true);
+                refresh.disabled=true;
+                button.textContent=enable?'Applying default…':'Disabling default…';
+                try{
+                    const form=new URLSearchParams({
+                        csrf:<?= json_encode(csrf_token(), JSON_UNESCAPED_SLASHES) ?>,
+                        firewall_id:button.dataset.firewallId||'',
+                        action:'set_default_profile',
+                        enabled:enable?'1':'0'
+                    });
+                    const response=await fetch('/intrusion_detection_action.php',{
+                        method:'POST',credentials:'same-origin',cache:'no-store',
+                        headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:form
+                    });
+                    const result=await response.json();
+                    if(!response.ok||result.ok!==true) throw new Error(result.error||'Default IDS profile change failed.');
+                    await load();
+                }catch(error){
+                    await load();
+                    errorBox.textContent=error.message;
+                    errorBox.classList.remove('hidden');
+                }finally{
+                    controls.forEach(b=>b.disabled=false);
+                    refresh.disabled=false;
                     button.textContent=original;
                 }
             });

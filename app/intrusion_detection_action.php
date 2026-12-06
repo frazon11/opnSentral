@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/inc/config.php';
 require_once __DIR__ . '/inc/opnsense.php';
 require_once __DIR__ . '/inc/backups.php';
+require_once __DIR__ . '/inc/ids_default.php';
 
 require_login();
 require_csrf();
@@ -98,12 +99,34 @@ function ids_action_normalize_homenet(string $value): string
 try {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') throw new RuntimeException('POST required.');
     $action=(string)($_POST['action'] ?? '');
-    if (!in_array($action,['set_enabled','set_settings'],true)) throw new RuntimeException('Unsupported IDS action.');
+    if (!in_array($action,['set_enabled','set_settings','set_default_profile'],true)) throw new RuntimeException('Unsupported IDS action.');
 
     $firewallId=(int)($_POST['firewall_id'] ?? 0);
     if ($firewallId < 1) throw new RuntimeException('Invalid firewall.');
 
     $firewall=firewall_by_id($firewallId);
+    if ($action === 'set_default_profile') {
+        if (!in_array($_POST['enabled'] ?? null,['0','1'],true)) throw new RuntimeException('Invalid default profile operation.');
+        $enabled=$_POST['enabled']==='1';
+        // Prevent simultaneous default profile writes to the same firewall.
+        $lock=fopen(DATA_DIR.'/ids-default-'.$firewallId.'.lock','c');
+        if (!$lock || !flock($lock,LOCK_EX|LOCK_NB)) throw new RuntimeException('A default profile change is already running.');
+        if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+        set_time_limit(900);
+        try {
+            $api=static fn(string $path,string $method='GET',?array $payload=null,int $timeout=20):array =>
+                opn_raw_request($firewall,$path,$method,$payload,$timeout);
+            $status=ids_default_apply($api,$enabled,static fn()=>backup_before_change($firewall,'ids-default-'.($enabled?'enable':'disable')));
+            echo json_encode(['ok'=>true,'profile'=>$status,'message'=>'Default IDS profile '.($enabled?'enabled':'disabled').' and verified.'],JSON_THROW_ON_ERROR);
+        } catch (Throwable $e) {
+            throw new RuntimeException($e->getMessage().' Refresh to inspect the actual state. If changes were started, the pre-change backup is available.');
+        } finally {
+            flock($lock,LOCK_UN);
+            fclose($lock);
+        }
+        exit;
+    }
+
     $before=opn_raw_request($firewall,'ids/settings/get','GET',null,20);
     $general=is_array($before['ids']['general'] ?? null)?$before['ids']['general']:[];
 

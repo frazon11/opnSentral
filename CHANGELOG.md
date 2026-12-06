@@ -6,6 +6,14 @@ Historical releases remain summarized here and in published GitHub releases. The
 
 ## Unreleased
 
+## 0.6.21.123
+
+- Services → Intrusion Detection → Administration: per-firewall **Enable default**, **Disable default** and **Reapply default** controls with read-back status.
+- Default is LAN-only PCAP IDS, RFC1918 HOME_NET, daily log rotation, 14 retained logs, the agreed 39 ET Open categories enabled and 17 disabled.
+- Creates or updates IDS_Baseline (alert, priority 100), IPS_Malware_C2 and IPS_Critical (drop, priorities 10 and 20, disabled initially). Updates the linked native IDS cron job to 04:15 daily using `ids update`.
+- Disable stops IDS and disables the three named policies and linked update job, retaining rules and definitions. Other feed selections and external logging/matcher settings are preserved. Refuses Divert IPS changes because firewall rules may depend on its listener.
+- Uses automatic pre-change backup, verified OPNsense IDS/Cron API models and explicit read-back, with mocked API regression checks. Not validated on a live firewall.
+
 ## 0.6.21.122
 
 - Added Services → Network Time → General / Service Settings for each managed OPNsense firewall, displaying saved NTP upstream servers, prefer/pool/iburst/noselect, interfaces, timezone and service flags.

@@ -21,6 +21,9 @@ $required = [
     "return '<a href=\"'+esc(url)+'\" target=\"_blank\" rel=\"noopener noreferrer\">Open documentation</a>';",
     "columns.map(c=>'<td>'+renderCell(c,row[c])+'</td>')",
     "function renderAdministration(data,firewalls)",
+    "Default IDS profile",
+    "action:'set_default_profile'",
+    "Reapply default",
     "class=\"button secondary ids-state-action\"",
     "action:'set_enabled'",
     "action','set_settings'",
@@ -90,3 +93,5 @@ foreach ($forbidden as $needle) {
 }
 
 fwrite(STDOUT, "IDS rendering checks passed.\n");
+
+require __DIR__ . "/check-ids-default.php";

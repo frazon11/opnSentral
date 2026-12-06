@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/inc/config.php';
 require_once __DIR__ . '/inc/opnsense.php';
+require_once __DIR__ . '/inc/ids_default.php';
 require_login();
 
 if (session_status() === PHP_SESSION_ACTIVE) {
@@ -159,6 +160,7 @@ try {
             'endpoint'=>null,
             'rows'=>[],
             'ids_enabled'=>null,
+            'default_profile'=>null,
             'ids_mode'=>'',
             'ids_interfaces'=>'',
             'ids_promisc'=>null,
@@ -190,6 +192,14 @@ try {
                     $entry['ids_homenet'] = ids_list_text($general['homenet'] ?? '');
                     $entry['ids_detection_profile'] = ids_scalar($general['detect']['Profile'] ?? '');
                     $entry['interface_options'] = ids_interface_options($general['interfaces'] ?? []);
+                    try {
+                        $api=static fn(string $path,string $method='GET',?array $payload=null,int $timeout=20):array =>
+                            opn_raw_request($firewall,$path,$method,$payload,$timeout);
+                        $entry['default_profile']=ids_default_status($api,$general);
+                    } catch (Throwable $e) {
+                        $entry['default_profile']=['state'=>'unknown','detail'=>$e->getMessage(),'can_disable'=>false];
+                    }
+
                 }
                 break;
             } catch (Throwable $exception) {
