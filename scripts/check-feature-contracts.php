@@ -53,7 +53,8 @@ require_contains($ids, "'ids/settings/get'", 'IDS writes must read current state
 require_contains($ids, "'ids/settings/set'", 'IDS writes must use the official IDS settings endpoint');
 require_contains($ids, "'ids/service/reconfigure'", 'IDS writes must reconfigure IDS after changing state');
 require_contains($ids, 'Verification failed: OPNsense did not confirm the requested IDS state.', 'IDS writes must use read-back verification');
-require_contains($ids, "in_array(\$action,['set_enabled','set_settings'],true)", 'IDS write endpoint must accept only the two narrow supported IDS actions');
+require_contains($ids, "in_array(\$action,['set_enabled','set_settings','set_default_profile'],true)", 'IDS write endpoint must accept only the three explicitly supported IDS actions');
+require_contains($ids, 'ids_default_apply(', 'IDS preset must use the dedicated validated profile operation');
 require_contains($ids, "['pcap','netmap','divert']", 'IDS settings writes must restrict mode to supported OPNsense modes');
 require_contains($ids, "ids_action_interface_keys(\$general['interfaces'] ?? [])", 'IDS settings writes must validate logical interface selections from the IDS model');
 require_contains($ids, "'interfaces'=>implode(',', \$interfaces)", 'IDS InterfaceField Multiple payload must match OPNsense form serialization');

@@ -6,6 +6,10 @@ Historical releases remain summarized here and in published GitHub releases. The
 
 ## Unreleased
 
+## 0.6.21.125
+
+- Update the security feature contract for the explicitly allowlisted default IDS profile action.
+
 ## 0.6.21.124
 
 - Verify installed IDS default signatures through the native rule-cache status, action and matched_policy filters.
