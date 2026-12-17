@@ -47,6 +47,13 @@ opnSentral is the actively maintained successor to **opnCentral**. New developme
 - Policy management and deployment
 - Bulk actions and filtering for IDS rules and policies
 
+### DNS Protection
+
+- Fleet-wide Unbound blocklist inventory, HaGeZi catalog and optional categories
+- Previewed policy deployment with pre-change backups, per-policy toggles and domain exceptions
+- DNSBL update scheduling, optional Quad9 DNS over TLS and reporting/cache settings
+- [DNS Protection configuration and verification](docs/dns-protection.md)
+
 ### Firmware and plug-ins
 
 - Central firmware status

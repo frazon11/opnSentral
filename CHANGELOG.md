@@ -6,6 +6,13 @@ Historical releases remain summarized here and in published GitHub releases. The
 
 ## Unreleased
 
+## 0.6.21.126
+
+- Add centralized Unbound DNS Protection under Security, with separate General, Blocklists/Tester, Query Forwarding, DNS over TLS, Cron and Reporting views.
+- Add HaGeZi category deployment, existing-policy detection, per-policy toggles, allowlist management, and optional Quad9 and DNSBL scheduling.
+- Require reviewed previews and pre-change backups for configuration changes; no automatic firewall configuration changes on installation.
+- DNS Protection API fixtures, navigation tests, full regression checks and isolated container startup/login checks passed for the release candidate. Live OPNsense API validation remains outstanding.
+
 ## 0.6.21.125
 
 - Update the security feature contract for the explicitly allowlisted default IDS profile action.
