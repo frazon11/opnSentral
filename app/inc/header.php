@@ -168,6 +168,12 @@ function nav_active_query(string $path, string $key, string $value): string {
                 <a class="menu-link<?= nav_active(['/haproxy_template.php']) ?>" href="/haproxy_template.php"><span>Reverse Proxy Template (testing)</span></a>
             </section>
 
+            <section class="menu-section">
+                <span class="menu-level1">Security</span>
+                <span class="menu-level2">DNS Protection</span>
+                <a class="menu-link<?= nav_active(['/dns_protection.php']) ?>" href="/dns_protection.php"><span>Overview / Policies</span></a>
+            </section>
+
             <section class="menu-section menu-opnsentral">
                 <span class="menu-level1">opnSentral</span>
                 <a class="menu-link<?= nav_active(['/firewall_edit.php']) ?>" href="/firewall_edit.php"><span><?= h(t('menu.add_firewall')) ?></span></a>
