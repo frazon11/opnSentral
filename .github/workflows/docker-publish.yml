@@ -1,9 +1,9 @@
-name: Build and publish opnSentral
+name: Build and publish opnSentral DNS Protection preview
 
 on:
   push:
     branches:
-      - main
+      - preview/dns-protection-126-rc1
     paths:
       - "app/**"
       - "webssh/**"
@@ -25,8 +25,6 @@ on:
       - "apache.conf"
       - "entrypoint.sh"
       - ".github/workflows/docker-publish.yml"
-    tags:
-      - "v*"
   workflow_dispatch:
     inputs:
       clean_build:
@@ -63,6 +61,8 @@ jobs:
           set -euo pipefail
           VERSION=$(sed -n "s/^const OPNSENTRAL_VERSION = '\([^']*\)';$/\1/p" app/inc/update_check.php)
           test -n "$VERSION" || { echo "::error::Could not read OPNSENTRAL_VERSION"; exit 1; }
+          test "$GITHUB_REF" = "refs/heads/preview/dns-protection-126-rc1" || { echo "::error::Preview branch required"; exit 1; }
+          test "$VERSION" = "0.6.21.126-rc.1" || { echo "::error::Preview version required"; exit 1; }
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Verify Docker Hub secrets
@@ -131,6 +131,13 @@ jobs:
       - name: Check WebSSH
         run: php scripts/check-webssh.php
 
+      - name: Check DNS Protection
+        run: |
+          php scripts/check-dns-protection.php
+          php scripts/check-dns-protection-navigation.php
+          node --check app/assets/dns-protection.js
+          node scripts/check-dns-protection-navigation.js
+
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v4
       - name: Set up Docker Buildx
@@ -143,10 +150,9 @@ jobs:
           images: |
             ghcr.io/frazon11/opnsentral
             docker.io/frazon11/opnsentral
+          flavor: latest=false
           tags: |
-            type=match,pattern=v(.*),group=1
             type=raw,value=${{ steps.version.outputs.version }}
-            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
             type=sha,prefix=sha-
 
       - name: Login to GitHub Container Registry
@@ -161,6 +167,44 @@ jobs:
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build isolated smoke-test image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64
+          load: true
+          pull: true
+          push: false
+          tags: opnsentral-preview-smoke:local
+          cache-from: type=gha,scope=opnsentral-docker
+
+      - name: Smoke-test application without access to any firewalls
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'docker rm -f opnsentral-preview-smoke >/dev/null 2>&1 || true' EXIT
+          docker run -d --name opnsentral-preview-smoke --network none \
+            -e APP_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef \
+            -e ADMIN_USER=preview-smoke -e ADMIN_PASSWORD=preview-smoke-password \
+            -e SESSION_SECURE=false -e ALERTS_ENABLED=false -e TELEMETRY_ENABLED=false \
+            opnsentral-preview-smoke:local
+          for i in $(seq 1 30); do
+            if docker exec opnsentral-preview-smoke curl -fsS http://127.0.0.1/health.php | grep -Fxq ok; then break; fi
+            sleep 2
+          done
+          docker exec opnsentral-preview-smoke curl -fsS http://127.0.0.1/health.php | grep -Fxq ok
+          docker exec opnsentral-preview-smoke sh -euc '
+            jar=/tmp/preview-smoke-cookie
+            curl -fsS -c "$jar" http://127.0.0.1/login.php > /tmp/preview-smoke-login
+            csrf=$(sed -n "s/.*name=\"csrf\" value=\"\([^\"]*\)\".*/\1/p" /tmp/preview-smoke-login | head -n1)
+            test -n "$csrf"
+            curl -fsS -b "$jar" -c "$jar" -X POST --data-urlencode "csrf=$csrf" --data-urlencode "username=preview-smoke" --data-urlencode "password=preview-smoke-password" http://127.0.0.1/login.php >/dev/null
+            for view in overview general blocklists tester forward dot cron reporting; do
+              curl -fsS -b "$jar" "http://127.0.0.1/dns_protection.php?view=$view" | grep -Fq "data-view=\"$view\""
+            done
+          '
 
       - name: Build and publish opnSentral
         uses: docker/build-push-action@v7
