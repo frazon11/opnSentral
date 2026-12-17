@@ -33,6 +33,8 @@ try {
     session_write_close();
     set_time_limit(300);
     if ($action==='inventory') $result=dns_protection_inventory($api);
+    elseif ($action==='servers') $result=['servers'=>dns_protection_servers($api)];
+    elseif ($action==='schedule') $result=['schedule'=>dns_protection_schedule($api)];
     elseif ($action==='details') {
         $result=[];
         try { $result['servers']=dns_protection_servers($api); } catch (Throwable $e) { $result['servers_error']=$e->getMessage(); }

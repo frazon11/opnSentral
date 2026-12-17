@@ -3,19 +3,19 @@ on:
   pull_request:
     paths:
       - 'app/dns_protection*.php'
-      - 'app/inc/dns_protection.php'
+      - 'app/inc/dns_protection*.php'
       - 'app/inc/header.php'
       - 'app/assets/dns-protection.*'
-      - 'scripts/check-dns-protection.php'
+      - 'scripts/check-dns-protection*'
       - '.github/workflows/test-dns-protection.yml'
   push:
     branches: [main]
     paths:
       - 'app/dns_protection*.php'
-      - 'app/inc/dns_protection.php'
+      - 'app/inc/dns_protection*.php'
       - 'app/inc/header.php'
       - 'app/assets/dns-protection.*'
-      - 'scripts/check-dns-protection.php'
+      - 'scripts/check-dns-protection*'
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,8 +29,14 @@ jobs:
           php -l app/dns_protection.php
           php -l app/dns_protection_action.php
           php -l app/inc/dns_protection.php
+          php -l app/inc/dns_protection_navigation.php
+          php -l app/inc/dns_protection_view.php
+          php -l scripts/check-dns-protection-navigation.php
           php -l app/inc/header.php
           php -l scripts/check-dns-protection.php
           php scripts/check-dns-protection.php
+          php scripts/check-dns-protection-navigation.php
       - name: JavaScript syntax
-        run: node --check app/assets/dns-protection.js
+        run: |
+          node --check app/assets/dns-protection.js
+          node scripts/check-dns-protection-navigation.js

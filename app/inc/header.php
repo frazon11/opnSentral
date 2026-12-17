@@ -170,8 +170,13 @@ function nav_active_query(string $path, string $key, string $value): string {
 
             <section class="menu-section">
                 <span class="menu-level1">Security</span>
-                <span class="menu-level2">DNS Protection</span>
-                <a class="menu-link<?= nav_active(['/dns_protection.php']) ?>" href="/dns_protection.php"><span>Overview / Policies</span></a>
+                <?php require_once __DIR__.'/dns_protection_navigation.php'; ?>
+                <?php foreach (dns_protection_menu() as $group=>$items): ?>
+                    <span class="menu-level2"><?= h($group) ?></span>
+                    <?php foreach ($items as $item=>$label): ?>
+                        <a class="menu-link<?= $currentPath==='/dns_protection.php' && dns_protection_menu_active(dns_protection_view($_GET['view']??null),$item) ? ' active' : '' ?>" href="/dns_protection.php?view=<?= h($item) ?>"><span><?= h($label) ?></span></a>
+                    <?php endforeach; ?>
+                <?php endforeach; ?>
             </section>
 
             <section class="menu-section menu-opnsentral">
