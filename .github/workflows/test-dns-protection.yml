@@ -7,6 +7,7 @@ on:
       - 'app/inc/header.php'
       - 'app/assets/dns-protection.*'
       - 'scripts/check-dns-protection*'
+      - 'scripts/test-dns-fleet-diagnostics.js'
       - '.github/workflows/test-dns-protection.yml'
   push:
     branches: [main]
@@ -40,3 +41,4 @@ jobs:
         run: |
           node --check app/assets/dns-protection.js
           node scripts/check-dns-protection-navigation.js
+          node scripts/test-dns-fleet-diagnostics.js

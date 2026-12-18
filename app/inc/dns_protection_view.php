@@ -17,7 +17,7 @@ $bulkTargets=in_array($view,['blocklists','cron'],true);
         <section class="card management-card dns-card">
             <h2>Fleet overview</h2>
             <p class="muted">Click a firewall name to inspect its policies. Loaded lists do not prove client enforcement.</p>
-            <div class="dns-scroll"><table class="dns-table" id="dns-fleet"><thead><tr><th>Firewall</th><th>Protection status</th><th>Policies enabled</th><th>List size</th></tr></thead><tbody></tbody></table></div>
+            <div class="dns-scroll"><table class="dns-table" id="dns-fleet"><thead><tr><th>Firewall</th><th>Protection status</th><th>Policies enabled</th><th>List size</th><th>Diagnostics</th></tr></thead><tbody></tbody></table></div>
         </section>
     <?php elseif ($view==='reporting'): ?>
         <section class="card management-card dns-card">

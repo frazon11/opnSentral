@@ -34,10 +34,30 @@
         for(const f of firewalls){
             const tr=el('tr');td(tr).append(firewallLink(f));
             const s=states.get(f.id);let label='Loading…',cls='warn';
-            if(s?.error){label=s.error;cls='bad';}else if(s){label=s.protection;cls=s.service==='running'&&s.totals&&Number(s.totals.size)>0&&s.enabled>0?'good':'warn';}
-            td(tr).append(stateLabel(label,cls));td(tr,s?.enabled??'—');td(tr,s?.totals?.size??'—');tbody.append(tr);
+            let diagnostic='—',diagnosticClass='muted';
+            if(s?.error){
+                label='Inventory request failed';cls='bad';
+                diagnostic='Connection / API error: '+String(s.error);diagnosticClass='dns-diagnostic bad';
+            }else if(s){
+                label=s.protection;
+                cls=s.service==='running'&&s.totals&&Number(s.totals.size)>0&&s.enabled>0?'good':'warn';
+                if(s.reportError){
+                    diagnostic='Reporting API error: '+String(s.reportError);
+                    diagnosticClass='dns-diagnostic warn';
+                }else if(s.totals){
+                    diagnostic='Reporting available';diagnosticClass='dns-diagnostic good';
+                }else{
+                    diagnostic='Reporting unavailable (no error details returned)';
+                    diagnosticClass='dns-diagnostic warn';
+                }
+            }
+            td(tr).append(stateLabel(label,cls));
+            td(tr,s?.enabled??'—');
+            td(tr,s?.totals?.size??'—');
+            td(tr,diagnostic,diagnosticClass);
+            tbody.append(tr);
         }
-        if(!firewalls.length){const tr=el('tr');td(tr,'No managed firewalls.').colSpan=4;tbody.append(tr);}
+        if(!firewalls.length){const tr=el('tr');td(tr,'No managed firewalls.').colSpan=5;tbody.append(tr);}
     }
     function renderReporting(){
         const table=$('dns-reporting');if(!table)return;
