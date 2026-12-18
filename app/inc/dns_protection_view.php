@@ -4,7 +4,7 @@ $showFirewall=!in_array($view,['overview','reporting'],true);
 $bulkTargets=in_array($view,['blocklists','cron'],true);
 ?>
 <div class="page-title management-page-title"><div><h1><?= h(dns_protection_view_title($view)) ?></h1><p>Unbound DNS protection across managed OPNsense firewalls.</p></div><div class="dns-toolbar"><?php if ($showFirewall): ?><label>Firewall <select id="dns-firewall" aria-label="Firewall"></select></label><?php endif; ?><button type="button" class="button secondary" id="dns-refresh">Refresh</button></div></div>
-<link rel="stylesheet" href="/assets/dns-protection.css?v=2">
+<link rel="stylesheet" href="/assets/dns-protection.css?v=3">
 <div id="dns-protection" data-view="<?= h($view) ?>" data-csrf="<?= h(csrf_token()) ?>" data-firewalls="<?= h(json_encode($firewalls,JSON_THROW_ON_ERROR)) ?>" data-catalog="<?= h(json_encode(dns_protection_catalog(),JSON_THROW_ON_ERROR)) ?>">
     <div id="dns-message" role="status" aria-live="polite"></div>
     <?php if (in_array($view,['blocklists','tester'],true)): ?>
@@ -94,4 +94,4 @@ Resolve-DnsName -Name proto.on.quad9.net -Type TXT -DnsOnly</pre>
         </section>
     <?php endif; ?>
 </div>
-<script src="/assets/dns-protection.js?v=2" defer></script>
+<script src="/assets/dns-protection.js?v=3" defer></script>
