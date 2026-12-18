@@ -73,13 +73,18 @@ fails(fn()=>dns_protection_apply($api,$stale,$backup),'Stale preview accepted');
 $plan=dns_protection_plan(dns_protection_policies($api),['operation'=>'toggle','targets'=>[ID],'enabled'=>'0']);
 dns_protection_apply($api,$plan,$backup);
 check($mock->policies[ID]['enabled']==='0' && $mock->status==='running','Toggle DNSBL only, not Unbound');
+// The earlier catalog test created a second enabled policy. Disable both for
+// the no-policy-state assertion, then restore their original configuration.
+$stateBeforeInventory=$mock->policies;
+foreach ($mock->policies as &$policy) $policy['enabled']='0';
+unset($policy);
 $priorCalls=count($mock->calls);
 $inventory=dns_protection_inventory($api);
 check(str_contains($inventory['protection'],'no enabled DNSBL policies'),'No enabled policies should be explicit');
 check($inventory['totals']===null,'No reporting values without explicit request');
 check(!in_array('unbound/overview/totals/10',array_column(array_slice($mock->calls,$priorCalls),0),true),
     'Normal inventory must NOT request potentially misleading reporting counters');
-$mock->policies[ID]['enabled']='1';
+$mock->policies=$stateBeforeInventory;
 $mock->size=1234;
 $inventory=dns_protection_inventory($api);
 check(str_contains($inventory['protection'],'blocking not tested'),'Service and configured policies do not prove DNS blocking');
@@ -89,7 +94,6 @@ check(str_contains(dns_protection_inventory($api)['protection'],'blocking not te
 $reported=dns_protection_inventory($api,true);
 check($reported['totals']['size']===0,'Explicit Reporting view can request optional reporting data');
 check(str_contains($reported['protection'],'blocking not tested'),'Reporting may not confer a verified status');
-$mock->policies[ID]['enabled']='0';
 fails(fn()=>dns_protection_urls($catalog['pro']['url'].' '.$catalog['doh']['url']),'Reject multiple space-separated URLs');
 check(count(dns_protection_urls($catalog['pro']['url']."\n".$catalog['doh']['url']))===2,'Accept individual URL entries');
 fails(fn()=>dns_protection_domain('https://example.com/path'),'Reject URL exception');
