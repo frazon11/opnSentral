@@ -91,6 +91,6 @@ async function waitForRows() {
   assert.equal(second[2].textContent,'—');
   const third=rows[2].children;
   assert.match(third[4].textContent,/Reporting available/);
-  assert.equal(third[3].textContent,638627);
+  assert.equal(third[3].textContent,'638627');
   console.log('PASS: DNS fleet shows backend reporting errors, connection errors and healthy results independently.');
 })().catch(err=>{console.error(err);process.exitCode=1;});
