@@ -6,6 +6,13 @@ Historical releases remain summarized here and in published GitHub releases. The
 
 ## Unreleased
 
+## 0.6.21.127
+
+- DNS Protection Fleet Overview now shows the actual per-firewall Unbound reporting API error in a dedicated Diagnostics column, rather than only `Configured · runtime unknown`.
+- Inventory connection/API failures (including timeouts) are distinguished from reporting failures after successful policy inventory; healthy responses display `Reporting available`.
+- No DNS configuration changes. Added executable JavaScript DOM tests for unavailable reporting, connection timeout, and successful list-size reporting.
+
+
 ## 0.6.21.126
 
 - Add centralized Unbound DNS Protection under Security, with separate General, Blocklists/Tester, Query Forwarding, DNS over TLS, Cron and Reporting views.
