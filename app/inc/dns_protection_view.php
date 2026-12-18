@@ -4,7 +4,7 @@ $showFirewall=!in_array($view,['overview','reporting'],true);
 $bulkTargets=in_array($view,['blocklists','cron'],true);
 ?>
 <div class="page-title management-page-title"><div><h1><?= h(dns_protection_view_title($view)) ?></h1><p>Unbound DNS protection across managed OPNsense firewalls.</p></div><div class="dns-toolbar"><?php if ($showFirewall): ?><label>Firewall <select id="dns-firewall" aria-label="Firewall"></select></label><?php endif; ?><button type="button" class="button secondary" id="dns-refresh">Refresh</button></div></div>
-<link rel="stylesheet" href="/assets/dns-protection.css?v=3">
+<link rel="stylesheet" href="/assets/dns-protection.css?v=4">
 <div id="dns-protection" data-view="<?= h($view) ?>" data-csrf="<?= h(csrf_token()) ?>" data-firewalls="<?= h(json_encode($firewalls,JSON_THROW_ON_ERROR)) ?>" data-catalog="<?= h(json_encode(dns_protection_catalog(),JSON_THROW_ON_ERROR)) ?>">
     <div id="dns-message" role="status" aria-live="polite"></div>
     <?php if (in_array($view,['blocklists','tester'],true)): ?>
@@ -16,8 +16,18 @@ $bulkTargets=in_array($view,['blocklists','cron'],true);
     <?php if ($view==='overview'): ?>
         <section class="card management-card dns-card">
             <h2>Fleet overview</h2>
-            <p class="muted">Click a firewall name to inspect its policies. Loaded lists do not prove client enforcement.</p>
-            <div class="dns-scroll"><table class="dns-table" id="dns-fleet"><thead><tr><th>Firewall</th><th>Protection status</th><th>Policies enabled</th><th>List size</th><th>Diagnostics</th></tr></thead><tbody></tbody></table></div>
+            <p class="muted">Configuration status comes from the running Unbound service and saved policies. It does not prove DNS blocking or client DNS routing. Reporting counters are not used to determine protection status.</p>
+            <div class="dns-scroll"><table class="dns-table" id="dns-fleet"><thead><tr><th>Firewall</th><th>Verified configuration</th><th>Policies enabled</th><th>Blocklist test</th><th>Diagnostics</th></tr></thead><tbody></tbody></table></div>
+            <div class="dns-actions">
+              <label class="dns-label" for="dns-fleet-test-domain">Test domain (choose a domain you expect to be blocked)
+                <input id="dns-fleet-test-domain" type="text" inputmode="url" autocomplete="off" placeholder="blocked.example">
+              </label>
+              <label class="dns-label" for="dns-fleet-test-source">Source client IP (optional; must be meaningful for each firewall)
+                <input id="dns-fleet-test-source" type="text" inputmode="decimal" autocomplete="off" placeholder="192.0.2.10">
+              </label>
+              <button type="button" class="button secondary" id="dns-fleet-test">Check DNSBL policy on all firewalls</button>
+            </div>
+            <p class="muted">The OPNsense DNSBL tester checks the domain against each firewall's policy, optionally with a source IP. This is read-only and does <strong>not</strong> verify DNS answers received by actual clients, list download success, or clients' DNS routing. Results are not retained between page loads.</p>
         </section>
     <?php elseif ($view==='reporting'): ?>
         <section class="card management-card dns-card">
@@ -94,4 +104,4 @@ Resolve-DnsName -Name proto.on.quad9.net -Type TXT -DnsOnly</pre>
         </section>
     <?php endif; ?>
 </div>
-<script src="/assets/dns-protection.js?v=3" defer></script>
+<script src="/assets/dns-protection.js?v=4" defer></script>
