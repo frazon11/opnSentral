@@ -49,33 +49,55 @@
             const result=fleetTests.get(f.id);
             const testCell=td(tr);
             if(result){
-                const resultLabel=stateLabel(result.label,result.kind);
-                testCell.append(resultLabel);
-                if(result.details)testCell.title=result.details;
+                testCell.append(stateLabel(result.label,result.kind));
+                if(result.details)testCell.append(el('div',result.details,'dns-test-detail'));
             }else{
                 testCell.append(stateLabel('Not tested','warn'));
             }
-            td(tr,diagnostic,diagnosticClass);
+            td(tr,result ? result.diagnostic : diagnostic,
+                result ? 'dns-diagnostic '+result.kind : diagnosticClass);
             tbody.append(tr);
         }
         if(!firewalls.length){const tr=el('tr');td(tr,'No managed firewalls.').colSpan=5;tbody.append(tr);}
     }
     function evaluateFleetTest(data){
         const rows=data?.rows;
-        if(!Array.isArray(rows)||!rows.length)return {label:'Invalid test response',kind:'bad',details:'No DNSBL tester rows.'};
-        const actions=rows.map(row=>String(row?.action??'').trim());
-        const summary=actions.map((action,i)=>String(rows[i]?.domain||'domain')+': '+(action||'No action returned')).join(' | ');
-        if(actions.some(action=>['block','drop'].includes(action.toLowerCase()))){
-            return {label:'Block/Drop policy match',kind:'good',details:summary};
+        if(!Array.isArray(rows)||rows.length!==1){
+            return {label:'Invalid API response',kind:'bad',
+                details:'Expected one DNSBL test result for the specified domain.',
+                diagnostic:'OPNsense tester did not return exactly one result.'};
         }
-        return {label:'No Block/Drop match',kind:'warn',details:summary};
+        const row=rows[0]||{};
+        const action=String(row.action??'').trim();
+        const status=String(row.status??'').trim();
+        const domain=String(row.domain??'').trim();
+        if(status.toLowerCase()!=='ok'){
+            return {label:'Test error',kind:'bad',details:domain,
+                diagnostic:'OPNsense tester status: '+(status||'missing')};
+        }
+        const policyInfo=[];
+        if(row.bl)policyInfo.push('Blocklist: '+String(row.bl));
+        if(row.category)policyInfo.push('Category: '+String(row.category));
+        if(row.description)policyInfo.push('Policy: '+String(row.description));
+        const matched=policyInfo.join(' · ');
+        if(action.toLowerCase()==='block'){
+            return {label:'Block',kind:'good',details:domain,
+                diagnostic:matched || 'Block reported by OPNsense DNSBL tester'};
+        }
+        if(action.toLowerCase()==='pass'){
+            return {label:'Pass',kind:'warn',details:domain,
+                diagnostic:'No DNSBL policy match for this domain and source IP.'};
+        }
+        return {label:'Unknown response',kind:'bad',details:domain,
+            diagnostic:'Unexpected OPNsense action: '+(action||'missing')};
     }
     async function testFleetPolicies(){
         const domain=$('dns-fleet-test-domain')?.value?.trim()||'';
         const source=$('dns-fleet-test-source')?.value?.trim()||'';
         if(!domain)throw Error('Enter a known test domain.');
         fleetTests.clear();
-        for(const f of firewalls)fleetTests.set(f.id,{label:'Testing…',kind:'warn',details:''});
+        for(const f of firewalls)fleetTests.set(f.id,{label:'Testing…',kind:'warn',details:domain,
+                diagnostic:'Awaiting OPNsense response'});
         renderFleet();
         const queue=firewalls.slice();
         await Promise.all(Array.from({length:Math.min(3,queue.length)},async()=>{
@@ -85,7 +107,8 @@
                     const result=await api(fw.id,'test',{domain,source});
                     fleetTests.set(fw.id,evaluateFleetTest(result));
                 }catch(e){
-                    fleetTests.set(fw.id,{label:'Test failed',kind:'bad',details:String(e.message||e)});
+                    fleetTests.set(fw.id,{label:'API test failed',kind:'bad',
+                        details:domain,diagnostic:String(e.message||e)});
                 }
                 renderFleet();
             }

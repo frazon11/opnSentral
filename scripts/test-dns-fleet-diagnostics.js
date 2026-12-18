@@ -41,7 +41,7 @@ const fetch=async (_url,options)=>{
     assert.equal(req.domain,'blocked.example');
     assert.equal(req.source,'');
     return {ok:true,json:async()=>({ok:true,data:{rows:[{
-      domain:req.domain, action:id===1?'Block':'Pass'
+      domain:req.domain, status:'OK', action:id===1?'Block':'Pass', ...(id===1?{bl:'hageszi',category:'Blocklists'}:{})
     }]}})};
   }
   assert.equal(action,'inventory');
@@ -75,9 +75,12 @@ async function settled(){
   elements['dns-fleet-test'].onclick();
   await settled();
   rows=table.tBodies[0].children;
-  assert.equal(rows[0].children[3].children[0].textContent,'Block/Drop policy match');
-  assert.equal(rows[1].children[3].children[0].textContent,'Test failed');
-  assert.equal(rows[2].children[3].children[0].textContent,'No Block/Drop match');
+  assert.equal(rows[0].children[3].children[0].textContent,'Block');
+  assert.match(rows[0].children[4].textContent,/Blocklist: hageszi/);
+  assert.equal(rows[1].children[3].children[0].textContent,'API test failed');
+  assert.match(rows[1].children[4].textContent,/Operation timed out/);
+  assert.equal(rows[2].children[3].children[0].textContent,'Pass');
+  assert.match(rows[2].children[4].textContent,/No DNSBL policy match/);
   assert.equal(calls.filter(c=>c.action==='test').length,3);
   assert.ok(!calls.some(c=>c.req?.include_reporting===true),'No stats requested by fleet');
   console.log('PASS: Fleet state never claims loaded lists from stats; explicit DNSBL tests distinguish Block/Pass/API error.');
