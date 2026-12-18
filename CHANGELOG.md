@@ -6,6 +6,14 @@ Historical releases remain summarized here and in published GitHub releases. The
 
 ## Unreleased
 
+## 0.6.21.129
+
+- Corrected DNS Protection Fleet Overview: Unbound reporting totals and reported blocklist size are no longer used as evidence that DNSBL lists are loaded or effective.
+- Fleet status now distinguishes a running Unbound service and saved enabled DNSBL policies from **blocking not tested**. Fleet inventory no longer requests potentially misleading reporting counters; the dedicated Reporting page continues to show explicitly requested reporting data separately.
+- Added a read-only fleet-wide DNSBL domain test with an administrator-entered domain and optional source IP, calling OPNsense's `unbound/diagnostics/test_blocklist`. Displays Block/Drop policy match, no Block/Drop match, and per-firewall API errors separately. A DNSBL policy match does not establish client DNS routing or real-world DNS enforcement.
+- Added PHP regression tests and DOM-rendered JavaScript tests for the three test outcomes, and refreshed CSS/JS cache versions.
+
+
 ## 0.6.21.128
 
 - Fixed a mixed-cache DNS Protection Fleet Overview where a newly added Diagnostics column could remain empty because the browser continued using the previous JavaScript asset.
