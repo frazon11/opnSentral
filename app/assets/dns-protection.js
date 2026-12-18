@@ -7,7 +7,7 @@
     const storageKey='opnsentral-dns-protection-firewall';
     const firewalls=JSON.parse(root.dataset.firewalls).map(f=>({...f,id:Number(f.id)}));
     const catalog=JSON.parse(root.dataset.catalog);
-    const states=new Map(), checks=new Map();
+    const states=new Map(), checks=new Map(), fleetTests=new Map();
     let busy=false, plans=[], detailGeneration=0, editUuid=null;
     const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n;};
     const td=(tr,text,cls)=>{const n=el('td',text,cls);tr.append(n);return n;};
@@ -40,24 +40,56 @@
                 diagnostic='Connection / API error: '+String(s.error);diagnosticClass='dns-diagnostic bad';
             }else if(s){
                 label=s.protection;
-                cls=s.service==='running'&&s.totals&&Number(s.totals.size)>0&&s.enabled>0?'good':'warn';
-                if(s.reportError){
-                    diagnostic='Reporting API error: '+String(s.reportError);
-                    diagnosticClass='dns-diagnostic warn';
-                }else if(s.totals){
-                    diagnostic='Reporting available';diagnosticClass='dns-diagnostic good';
-                }else{
-                    diagnostic='Reporting unavailable (no error details returned)';
-                    diagnosticClass='dns-diagnostic warn';
-                }
+                cls=s.service==='running'&&s.enabled>0?'warn':s.service==='running'?'warn':'bad';
+                diagnostic='Runtime blocklist loading and client enforcement not proven';
+                diagnosticClass='dns-diagnostic warn';
             }
             td(tr).append(stateLabel(label,cls));
             td(tr,s?.enabled??'—');
-            td(tr,s?.totals?.size??'—');
+            const result=fleetTests.get(f.id);
+            const testCell=td(tr);
+            if(result){
+                const resultLabel=stateLabel(result.label,result.kind);
+                testCell.append(resultLabel);
+                if(result.details)testCell.title=result.details;
+            }else{
+                testCell.append(stateLabel('Not tested','warn'));
+            }
             td(tr,diagnostic,diagnosticClass);
             tbody.append(tr);
         }
         if(!firewalls.length){const tr=el('tr');td(tr,'No managed firewalls.').colSpan=5;tbody.append(tr);}
+    }
+    function evaluateFleetTest(data){
+        const rows=data?.rows;
+        if(!Array.isArray(rows)||!rows.length)return {label:'Invalid test response',kind:'bad',details:'No DNSBL tester rows.'};
+        const actions=rows.map(row=>String(row?.action??'').trim());
+        const summary=actions.map((action,i)=>String(rows[i]?.domain||'domain')+': '+(action||'No action returned')).join(' | ');
+        if(actions.some(action=>['block','drop'].includes(action.toLowerCase()))){
+            return {label:'Block/Drop policy match',kind:'good',details:summary};
+        }
+        return {label:'No Block/Drop match',kind:'warn',details:summary};
+    }
+    async function testFleetPolicies(){
+        const domain=$('dns-fleet-test-domain')?.value?.trim()||'';
+        const source=$('dns-fleet-test-source')?.value?.trim()||'';
+        if(!domain)throw Error('Enter a known test domain.');
+        fleetTests.clear();
+        for(const f of firewalls)fleetTests.set(f.id,{label:'Testing…',kind:'warn',details:''});
+        renderFleet();
+        const queue=firewalls.slice();
+        await Promise.all(Array.from({length:Math.min(3,queue.length)},async()=>{
+            while(queue.length){
+                const fw=queue.shift();
+                try{
+                    const result=await api(fw.id,'test',{domain,source});
+                    fleetTests.set(fw.id,evaluateFleetTest(result));
+                }catch(e){
+                    fleetTests.set(fw.id,{label:'Test failed',kind:'bad',details:String(e.message||e)});
+                }
+                renderFleet();
+            }
+        }));
     }
     function renderReporting(){
         const table=$('dns-reporting');if(!table)return;
@@ -130,8 +162,8 @@
     function renderInventory(){renderFleet();renderCatalog();renderReporting();}
     async function refresh(){
         if(!['overview','reporting','blocklists'].includes(view)){await details();return;}
-        const queue=firewalls.slice();states.clear();renderInventory();renderPolicies();
-        await Promise.all(Array.from({length:Math.min(3,queue.length)},async()=>{while(queue.length){const f=queue.shift();try{states.set(f.id,await api(f.id,'inventory'));}catch(e){states.set(f.id,{error:e.message});}renderInventory();if(f.id===selectedId())renderPolicies();}}));
+        const queue=firewalls.slice();states.clear();fleetTests.clear();renderInventory();renderPolicies();
+        await Promise.all(Array.from({length:Math.min(3,queue.length)},async()=>{while(queue.length){const f=queue.shift();try{states.set(f.id,await api(f.id,'inventory',{include_reporting:view==='reporting'}));}catch(e){states.set(f.id,{error:e.message});}renderInventory();if(f.id===selectedId())renderPolicies();}}));
     }
     async function withBusy(fn){if(busy)return;setBusy(true);try{await fn();}catch(e){msg(e.message,true);}finally{setBusy(false);}}
     function currentTarget(){const f=firewalls.find(f=>f.id===selectedId());if(!f)throw Error('Select a firewall.');return [f];}
@@ -154,6 +186,7 @@
     if($('dns-catalog'))for(const [key,item] of Object.entries(catalog)){const check=el('input');check.type='checkbox';check.checked=item.default;check.setAttribute('aria-label','Deploy '+item.label);categoryChecks.set(key,check);}
     if($('dns-all'))$('dns-all').onchange=()=>checks.forEach(c=>c.checked=$('dns-all').checked);
     bind('dns-refresh',()=>withBusy(refresh));
+    bind('dns-fleet-test',()=>withBusy(testFleetPolicies));
     previewClick('dns-catalog-preview',()=>[targets(),{operation:'catalog',categories:[...categoryChecks].filter(([,c])=>c.checked).map(([k])=>k),networks:$('dns-catalog-networks').value}]);
     previewClick('dns-schedule-preview',()=>[targets(),{operation:'schedule'}]);
     previewClick('dns-quad9',()=>[currentTarget(),{operation:'quad9'}]);
