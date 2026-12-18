@@ -32,7 +32,7 @@ try {
     }
     session_write_close();
     set_time_limit(300);
-    if ($action==='inventory') $result=dns_protection_inventory($api);
+    if ($action==='inventory') $result=dns_protection_inventory($api, ($request['include_reporting']??false)===true);
     elseif ($action==='servers') $result=['servers'=>dns_protection_servers($api)];
     elseif ($action==='schedule') $result=['schedule'=>dns_protection_schedule($api)];
     elseif ($action==='details') {
