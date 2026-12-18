@@ -124,16 +124,22 @@ function dns_protection_matches(array $policies, array $item): array
     return $matches;
 }
 
-function dns_protection_inventory(callable $api): array
+function dns_protection_inventory(callable $api, bool $includeReporting = false): array
 {
     $policies=dns_protection_policies($api);
     $status=$api('unbound/service/status');
+    // Reporting counters are OPTIONAL diagnostics, not DNSBL runtime evidence.
+    // The fleet overview never queries reporting or derives blocklist state from it.
     $totals=null; $reportError=null;
-    try {
-        $report=$api('unbound/overview/totals/10');
-        if (!isset($report['total'],$report['blocklist_size'],$report['blocked']['total'],$report['resolved']['total'])) throw new RuntimeException('Unbound reporting data unavailable.');
-        $totals=['total'=>$report['total'],'size'=>$report['blocklist_size'],'blocked'=>$report['blocked']['total'],'resolved'=>$report['resolved']['total']];
-    } catch (Throwable $e) { $reportError=$e->getMessage(); }
+    if ($includeReporting) {
+        try {
+            $report=$api('unbound/overview/totals/10');
+            if (!isset($report['total'],$report['blocklist_size'],$report['blocked']['total'],$report['resolved']['total'])) {
+                throw new RuntimeException('Unbound reporting data unavailable.');
+            }
+            $totals=['total'=>$report['total'],'size'=>$report['blocklist_size'],'blocked'=>$report['blocked']['total'],'resolved'=>$report['resolved']['total']];
+        } catch (Throwable $e) { $reportError=$e->getMessage(); }
+    }
     $categories=[];
     foreach (dns_protection_catalog() as $key=>$item) {
         $matches=dns_protection_matches($policies,$item);
@@ -141,7 +147,11 @@ function dns_protection_inventory(callable $api): array
     }
     $enabled=count(array_filter($policies,static fn($row)=>dns_protection_enabled($row['enabled'])));
     $service=(string)($status['status']??'unknown');
-    $protection=$service!=='running'?'Service '.$service:($enabled===0?'No enabled DNSBL policies':($totals===null?'Configured · runtime unknown':((int)$totals['size']>0?'Lists loaded · client test required':'Configured · empty blocklist')));
+    // Service + saved configuration are known. Loaded lists and actual
+    // DNSBL behaviour are NOT proven until a deliberate domain test.
+    $protection=$service!=='running'?'Unbound: '.$service
+        : ($enabled===0?'Unbound running · no enabled DNSBL policies'
+        : 'Unbound running · DNSBL configured · blocking not tested');
     return compact('policies','categories','enabled','service','protection','totals','reportError');
 }
 
