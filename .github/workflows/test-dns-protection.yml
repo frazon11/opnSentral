@@ -42,3 +42,4 @@ jobs:
           node --check app/assets/dns-protection.js
           node scripts/check-dns-protection-navigation.js
           node scripts/test-dns-fleet-diagnostics.js
+          node -e "const fs=require('fs');const s=fs.readFileSync('app/inc/dns_protection_view.php','utf8');if(!s.includes('dns-protection.js?v=3')||!s.includes('dns-protection.css?v=3'))process.exit(1);console.log('PASS: DNS fleet diagnostics uses refreshed asset URLs');"
