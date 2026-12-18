@@ -6,6 +6,14 @@ Historical releases remain summarized here and in published GitHub releases. The
 
 ## Unreleased
 
+## 0.6.21.130
+
+- DNS Protection Fleet Overview now shows the actual `Block`/`Pass` result from each firewall's Unbound DNSBL tester for the chosen domain, with relevant blocklist/category metadata where supplied.
+- Full API errors and timeouts are visible in each firewall row instead of being hidden in tooltips. Unexpected tester responses are flagged rather than treated as policy passes.
+- Clarified that `Pass` for a domain such as `adac.de` does not prove that the configured blocklists are nonfunctional, and that omitting source IP uses OPNsense's default test source (`127.0.0.1`).
+- Verified with the DNS Protection JavaScript rendering regression tests. DNS client enforcement is not claimed or inferred from this policy test.
+
+
 ## 0.6.21.129
 
 - Corrected DNS Protection Fleet Overview: Unbound reporting totals and reported blocklist size are no longer used as evidence that DNSBL lists are loaded or effective.
