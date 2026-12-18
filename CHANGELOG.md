@@ -6,6 +6,13 @@ Historical releases remain summarized here and in published GitHub releases. The
 
 ## Unreleased
 
+## 0.6.21.128
+
+- Fixed a mixed-cache DNS Protection Fleet Overview where a newly added Diagnostics column could remain empty because the browser continued using the previous JavaScript asset.
+- Increased the versioned DNS Protection CSS and JavaScript asset URLs so clients load the updated fleet renderer after redeployment.
+- Added regression coverage for the asset version alongside the existing DNS fleet diagnostic rendering tests. No firewall or DNS configuration is modified.
+
+
 ## 0.6.21.127
 
 - DNS Protection Fleet Overview now shows the actual per-firewall Unbound reporting API error in a dedicated Diagnostics column, rather than only `Configured · runtime unknown`.
