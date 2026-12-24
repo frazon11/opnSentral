@@ -97,7 +97,7 @@ function nav_active_query(string $path, string $key, string $value): string {
                 <span class="menu-level1">System</span>
 
                 <span class="menu-level2">Access</span>
-                <a class="menu-link<?= nav_active(['/system_access_users.php','/system_access_user_edit.php']) ?>" href="/system_access_users.php"><span>Users</span></a>
+                <a class="menu-link<?= nav_active(['/system_access_users.php','/system_access_user_edit.php','/system_access_credentials.php']) ?>" href="/system_access_users.php"><span>Users</span></a>
                 <a class="menu-link<?= nav_active(['/system_access_groups.php']) ?>" href="/system_access_groups.php"><span>Groups</span></a>
                 <a class="menu-link<?= nav_active(['/system_access_servers.php']) ?>" href="/system_access_servers.php"><span>Servers</span></a>
 
