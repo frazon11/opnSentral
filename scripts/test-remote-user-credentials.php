@@ -46,7 +46,11 @@ verify(!isset($r['password'])&&!isset($writes[0]['password']),'Password leaked i
 $state['scope']='system';
 reject(fn()=>remote_user_update($api,$backup,'new.operator',USER_UUID,'other.name','',''),'System user rename allowed');
 verify($backups===1,'Rejected system rename must not back up');
+$state['scope']='';
+reject(fn()=>remote_user_update($api,$backup,'new.operator',USER_UUID,'other.name','',''),'Unconfirmed scope rename allowed');
 $state['scope']='user';
+unset($state['apikeys']);
+reject(fn()=>remote_user_update($api,$backup,'new.operator',USER_UUID,'other.name','',''),'Unknown API key state rename allowed');
 $state['apikeys']=['key-placeholder'];
 reject(fn()=>remote_user_update($api,$backup,'new.operator',USER_UUID,'other.name','',''),'API key user rename allowed');
 $state['apikeys']=[];
