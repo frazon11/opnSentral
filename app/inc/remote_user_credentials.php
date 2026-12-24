@@ -53,7 +53,7 @@ function remote_user_current(callable $api, string $username): array
         'name'=>$username,
         'scope'=>(string)($user['scope']??$match['scope']),
         'disabled'=>in_array((string)($user['disabled']??'0'),['1','true'],true),
-        'api_keys_present'=>!empty($user['apikeys']),
+        'api_keys_present'=>!array_key_exists('apikeys',$user) || !empty($user['apikeys']),
     ];
 }
 
@@ -83,7 +83,7 @@ function remote_user_update(
     if (!$rename && !$passwordChange) throw new RuntimeException('No username or password change was provided.');
     if ($rename) {
         remote_user_validate_username($newName);
-        if ($old['scope']==='system') throw new RuntimeException('OPNsense prohibits renaming system users.');
+        if ($old['scope']!=='user') throw new RuntimeException('Only confirmed user-scope accounts may be renamed (system/unknown scope is protected).');
         if ($old['api_keys_present']) throw new RuntimeException('Renaming an account with API keys is blocked to protect existing integrations.');
         try {
             remote_user_find($api,$newName);
