@@ -6,6 +6,14 @@ Historical releases remain summarized here and in published GitHub releases. The
 
 ## Unreleased
 
+## 0.6.21.132
+
+- Added **System → Access → Users → Edit credentials** for changing the username and/or password of one existing local OPNsense account on one selected firewall using the OPNsense 26.7 `auth/user/search`, `auth/user/get/{uuid}` and `auth/user/set/{uuid}` APIs.
+- Remote user changes require exact account identity confirmation, a successful pre-change backup, and remote user read-back. Blocks account rename when system scope, API keys, or either condition cannot be reliably determined. Password change is explicitly acknowledged but is not claimed to be login-tested.
+- No changes to other user fields, MFA, memberships, privileges or SSH keys are requested. Existing broad user-write endpoint remains blocked. Tests cover read/edit validation, one-account scoping, backups, rejected changes, and password handling.
+- No remote account credentials are changed during deployment; explicit form submission is required.
+
+
 ## 0.6.21.131
 
 - Reworked Intrusion Detection → Policies into a compact, filtered fleet overview showing Firewall, Policy, Enabled, Action, New action, Priority and Ruleset count.
