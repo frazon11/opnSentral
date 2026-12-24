@@ -1,0 +1,21 @@
+name: IDS compact policies UI
+on:
+  pull_request:
+    paths:
+      - app/intrusion_detection.php
+      - scripts/test-ids-compact-policies.js
+      - .github/workflows/test-ids-compact-policies.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  policy-ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP and IDS source regression checks
+        run: |
+          php -l app/intrusion_detection.php
+          php scripts/check-ids-rendering.php
+      - name: Execute compact policy DOM rendering regression
+        run: node scripts/test-ids-compact-policies.js
