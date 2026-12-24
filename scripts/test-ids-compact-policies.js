@@ -5,9 +5,8 @@ const assert=require('node:assert/strict');
 const php=fs.readFileSync('app/intrusion_detection.php','utf8');
 const match=php.match(/<script>\s*([\s\S]*?)<\/script>/);
 assert.ok(match,'Inline IDS script missing');
-const script=match[1]
-  .replace(/<\\?=\\s*json_encode\\(\\$view\\)\\s*\\?>/g,JSON.stringify('policies'))
-  .replace(/<\\?=[\\s\\S]*?\\?>/g,JSON.stringify('ci-csrf'));
+const script=match[1].replace(/<\?=[\s\S]*?\?>/g,expression=>
+  expression.includes('json_encode($view)') ? JSON.stringify('policies') : JSON.stringify('ci-csrf'));
 new vm.Script(script);
 
 class Element{
