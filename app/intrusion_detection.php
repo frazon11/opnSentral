@@ -33,6 +33,16 @@ $title = $allowed[$view];
 
 <div id="ids-error" class="alert error hidden"></div>
 <div id="ids-summary" class="management-overview-bar"><strong>Loading <?= h($title) ?>…</strong></div>
+<style>
+.ids-policy-overview{table-layout:auto;min-width:1000px}
+.ids-policy-overview th,.ids-policy-overview td{vertical-align:middle;white-space:normal}
+.ids-policy-overview .ids-policy-name{font-weight:600;min-width:170px;max-width:290px;overflow-wrap:anywhere}
+.ids-policy-overview .ids-policy-details{position:relative;min-width:95px}
+.ids-policy-overview .ids-policy-details summary{cursor:pointer;white-space:nowrap}
+.ids-policy-overview .ids-policy-details dl{display:grid;grid-template-columns:minmax(125px,200px) minmax(200px,1fr);gap:8px 12px;max-width:550px;margin:12px 0;max-height:300px;overflow:auto}
+.ids-policy-overview .ids-policy-details dt{font-weight:600;overflow-wrap:anywhere}
+.ids-policy-overview .ids-policy-details dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+</style>
 <div id="ids-content" class="card management-card"><p class="muted" style="padding:16px">Loading…</p></div>
 
 <script>
@@ -350,6 +360,60 @@ $title = $allowed[$view];
         });
     }
 
+    // Policies use an intentionally compact, predictable column set. The raw
+    // OPNsense API fields remain available per policy, not as 10+ giant columns.
+    function policyValue(row,key){
+        const found=Object.keys(row).find(column=>finalColumnName(column)===key.toLowerCase());
+        return found===undefined?'':row[found];
+    }
+    function policyItems(value){
+        if(Array.isArray(value))return value.map(String).filter(Boolean);
+        if(value&&typeof value==='object')return Object.entries(value)
+            .filter(([,item])=>item===true||item===1||item==='1'||(item&&typeof item==='object'&&item.selected))
+            .map(([key])=>key);
+        return String(value??'').split(',').map(s=>s.trim()).filter(Boolean);
+    }
+    function renderPoliciesCompact(source){
+        const columns=['Firewall','Policy','Enabled','Action','New action','Priority'];
+        renderedRows=source.map(row=>({
+            Firewall:row.Firewall,
+            Policy:display(policyValue(row,'description')||policyValue(row,'name')),
+            Enabled:policyValue(row,'enabled'),
+            Action:display(policyValue(row,'action')),
+            'New action':display(policyValue(row,'new_action')),
+            Priority:display(policyValue(row,'prio')||policyValue(row,'priority')),
+            __original:row
+        }));
+        renderedColumns=columns;
+        content.innerHTML='<div style="padding:10px 14px;border-bottom:1px solid var(--border-color, #3d4852)" class="muted" data-ids-visible-count></div>'+
+          '<div class="table-wrap"><table class="management-table ids-policy-overview"><thead>'+
+          '<tr>'+columns.map(col=>'<th>'+esc(col)+'</th>').join('')+'<th>Rulesets</th><th>Details</th></tr>'+
+          '<tr class="ids-column-filter-row">'+columns.map(col=>'<th>'+buildHeaderFilter(col)+'</th>').join('')+'<th></th><th></th></tr>'+
+          '</thead><tbody>'+
+          renderedRows.map((row,index)=>{
+              const raw=row.__original;
+              const named=policyItems(policyValue(raw,'%rulesets'));
+              const effective=policyItems(policyValue(raw,'rulesets'));
+              const ruleCount=named.length||effective.length;
+              const summary=ruleCount?ruleCount+' ruleset'+(ruleCount===1?'':'s'):'—';
+              const detailFields=Object.entries(raw).filter(([key])=>key!=='Firewall');
+              const details='<details class="ids-policy-details"><summary>View details</summary>'+
+                '<dl>'+detailFields.map(([key,value])=>'<dt>'+esc(key)+'</dt><dd>'+esc(display(value))+'</dd>').join('')+'</dl></details>';
+              const state=enabledState(row.Enabled);
+              return '<tr data-row-index="'+index+'">'+
+                '<td>'+esc(row.Firewall)+'</td>'+
+                '<td class="ids-policy-name">'+esc(row.Policy)+'</td>'+
+                '<td><span class="badge '+(state==='enabled'?'good':state==='disabled'?'neutral':'warning')+'">'+esc(state)+'</span></td>'+
+                '<td>'+esc(row.Action)+'</td>'+
+                '<td>'+esc(row['New action'])+'</td>'+
+                '<td>'+esc(row.Priority)+'</td>'+
+                '<td>'+esc(summary)+'</td>'+
+                '<td>'+details+'</td></tr>';
+          }).join('')+'</tbody></table></div>';
+        bindHeaderFilters();
+        applyFilters();
+    }
+
     function render(data){
         lastData=data;
         const firewalls=Array.isArray(data.firewalls)?data.firewalls:[];
@@ -396,6 +460,10 @@ $title = $allowed[$view];
             return;
         }
 
+        if(view==='policies'){
+            renderPoliciesCompact(flattened);
+            return;
+        }
         renderedRows=flattened;
         renderedColumns=columns;
 
