@@ -35,22 +35,22 @@ require __DIR__.'/inc/header.php';
     <p>Current username: <strong><?=h($username)?></strong></p>
     <?php if ($account): ?><p>Account type: <?=h($account['scope'] ?: 'Not reported')?></p><?php endif; ?>
   </div>
+  <?php if (is_array($flash)): ?>
+    <div class="alert <?=!empty($flash['ok'])?'success':'error'?>"><?=h((string)($flash['message']??''))?></div>
+  <?php endif; ?>
   <?php if ($readError!==''): ?>
     <div class="alert error">Account cannot be edited: <?=h($readError)?></div>
   <?php elseif ($account): ?>
     <div class="alert warningbox">This operation changes remote OPNsense login credentials. It does not update opnSentral's own login. Existing group memberships, privileges, MFA, SSH keys, API keys and other user fields are not intentionally modified. A mandatory configuration backup is created before saving. Changing a username may affect references to that username; system-account renames and renames of API-key accounts are blocked.</div>
-    <?php if (is_array($flash)): ?>
-      <div class="alert <?=!empty($flash['ok'])?'success':'error'?>"><?=h((string)($flash['message']??''))?></div>
-    <?php endif; ?>
     <form method="post" action="/system_access_credentials_action.php" autocomplete="off">
       <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
       <input type="hidden" name="firewall_id" value="<?=(int)$id?>">
       <input type="hidden" name="user" value="<?=h($username)?>">
       <input type="hidden" name="uuid" value="<?=h($account['uuid'])?>">
       <label>New username
-        <input name="new_username" value="<?=h($username)?>" maxlength="32" required <?=($account['scope']==='system'||$account['api_keys_present'])?'readonly':''?>>
+        <input name="new_username" value="<?=h($username)?>" maxlength="32" required <?=($account['scope']!=='user'||$account['api_keys_present'])?'readonly':''?>>
       </label>
-      <?php if ($account['scope']==='system'): ?><p class="muted">OPNsense system users cannot be renamed.</p>
+      <?php if ($account['scope']!=='user'): ?><p class="muted">System and unconfirmed-scope users cannot be renamed.</p>
       <?php elseif ($account['api_keys_present']): ?><p class="muted">Renaming is disabled because this account has API keys.</p><?php endif; ?>
       <label>New password (leave blank to keep current password)
         <input name="new_password" type="password" minlength="12" maxlength="1024" autocomplete="new-password">
