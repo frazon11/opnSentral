@@ -6,6 +6,14 @@ Historical releases remain summarized here and in published GitHub releases. The
 
 ## Unreleased
 
+## 0.6.21.131
+
+- Reworked Intrusion Detection → Policies into a compact, filtered fleet overview showing Firewall, Policy, Enabled, Action, New action, Priority and Ruleset count.
+- Long UUID/ruleset arrays and all original technical API fields are preserved per policy under expandable **View details**, rather than occupying full table columns or producing extremely tall rows.
+- Preserved per-column and global searching, the policy editor, and the original non-policy IDS views; HTML-escape values in both summaries and detail fields.
+- Added and passed a Node.js renderer regression test using long rulesets/UUIDs and malicious-looking description, alongside existing IDS PHP regression checks.
+
+
 ## 0.6.21.130
 
 - DNS Protection Fleet Overview now shows the actual `Block`/`Pass` result from each firewall's Unbound DNSBL tester for the chosen domain, with relevant blocklist/category metadata where supplied.
